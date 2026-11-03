@@ -5,6 +5,12 @@
 /** Standard annual working hours in Norway */
 export const ANNUAL_WORKING_HOURS = 1750;
 
+/** Weeks per year, used to convert annual/monthly rates to weekly */
+export const WEEKS_PER_YEAR = 52;
+
+/** Working days per year (5 × 52), used to convert annual rates to daily */
+export const WORKING_DAYS_PER_YEAR = 260;
+
 /**
  * Self-employment markup percentage (36.8%)
  * This covers additional costs for self-employed workers:

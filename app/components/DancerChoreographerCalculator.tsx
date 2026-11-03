@@ -4,19 +4,25 @@ import { useState, useEffect } from 'react';
 import { dancersSalaryData } from '@/lib/dancersSalary';
 import { choreographyProjectSalaryData } from '@/lib/choreographyProjectSalary';
 import { formatNumber, parseNorwegianNumber } from '@/lib/formatting';
+import { WEEKS_PER_YEAR, WORKING_DAYS_PER_YEAR } from '@/lib/constants';
 
 function isPositiveNumber(value: number): boolean {
   return Number.isFinite(value) && value > 0;
 }
 
-function isPositiveQuarterStep(value: number): boolean {
-  return isPositiveNumber(value) && Math.round(value * 4) === value * 4;
+function isPositiveHalfStep(value: number): boolean {
+  return isPositiveNumber(value) && Number.isInteger(value * 2);
+}
+
+function isPositiveInteger(value: number): boolean {
+  return isPositiveNumber(value) && Number.isInteger(value);
 }
 
 interface SalaryBreakdown {
   // Base rates
-  dancerMonthlyRate: number;
-  choreographerMonthlyRate: number;
+  dancerWeeklyRate: number;
+  dancerDailyRate: number;
+  choreographerWeeklyRate: number;
   choreographerMinuteRate: number;
 
   // Verkssats (one-time, always 100%)
@@ -51,8 +57,8 @@ export function DancerChoreographerCalculator() {
   const [dancerSeniority, setDancerSeniority] = useState('');
   const [choreographerSeniority, setChoreographerSeniority] = useState('');
   const [productionLengthMinutes, setProductionLengthMinutes] = useState<string>('');
-  const [productionPeriodMonths, setProductionPeriodMonths] = useState<string>('');
-  const [performancePeriodMonths, setPerformancePeriodMonths] = useState<string>('');
+  const [rehearsalWeeks, setRehearsalWeeks] = useState<string>('');
+  const [performanceDays, setPerformanceDays] = useState<string>('');
   const [salary, setSalary] = useState<SalaryBreakdown | null>(null);
 
   const resetForm = () => {
@@ -60,8 +66,8 @@ export function DancerChoreographerCalculator() {
     setDancerSeniority('');
     setChoreographerSeniority('');
     setProductionLengthMinutes('');
-    setProductionPeriodMonths('');
-    setPerformancePeriodMonths('');
+    setRehearsalWeeks('');
+    setPerformanceDays('');
     setSalary(null);
   };
 
@@ -69,8 +75,8 @@ export function DancerChoreographerCalculator() {
     setDancerSeniority('');
     setChoreographerSeniority('');
     setProductionLengthMinutes('');
-    setProductionPeriodMonths('');
-    setPerformancePeriodMonths('');
+    setRehearsalWeeks('');
+    setPerformanceDays('');
     setSalary(null);
   };
 
@@ -81,8 +87,8 @@ export function DancerChoreographerCalculator() {
       !dancerSeniority ||
       !choreographerSeniority ||
       !productionLengthMinutes ||
-      !productionPeriodMonths ||
-      !performancePeriodMonths
+      !rehearsalWeeks ||
+      !performanceDays
     ) {
       setSalary(null);
       return;
@@ -96,13 +102,13 @@ export function DancerChoreographerCalculator() {
     );
 
     const productionLength = Number(productionLengthMinutes);
-    const prodMonths = Number(productionPeriodMonths);
-    const perfMonths = Number(performancePeriodMonths);
+    const prodWeeks = Number(rehearsalWeeks);
+    const perfDays = Number(performanceDays);
 
     if (
       !isPositiveNumber(productionLength) ||
-      !isPositiveQuarterStep(prodMonths) ||
-      !isPositiveQuarterStep(perfMonths)
+      !isPositiveHalfStep(prodWeeks) ||
+      !isPositiveInteger(perfDays)
     ) {
       setSalary(null);
       return;
@@ -117,10 +123,13 @@ export function DancerChoreographerCalculator() {
     const dancerYearlySalary = parseNorwegianNumber(
       dancerData['Årslønn prosjekt']
     );
-    const dancerMonthlyRate = dancerYearlySalary / 12;
+    const dancerWeeklyRate = dancerYearlySalary / WEEKS_PER_YEAR;
+    const dancerDailyRate = dancerYearlySalary / WORKING_DAYS_PER_YEAR;
     const choreographerMonthlyRate = parseNorwegianNumber(
       choreographerData['Innstudering månedssats']
     );
+    const choreographerWeeklyRate =
+      (choreographerMonthlyRate * 12) / WEEKS_PER_YEAR;
     const choreographerMinuteRate = parseNorwegianNumber(
       choreographerData['Minuttsats koreografi']
     );
@@ -136,24 +145,24 @@ export function DancerChoreographerCalculator() {
     let perfDancerPercent: number;
 
     if (primaryRole === 'dancer') {
-      // Production: 100% dancer + 50% choreographer monthly
-      prodDancer = dancerMonthlyRate * prodMonths * 1.0;
+      // Production: 100% dancer + 50% choreographer weekly
+      prodDancer = dancerWeeklyRate * prodWeeks * 1.0;
       prodDancerPercent = 100;
-      prodChoreographer = choreographerMonthlyRate * prodMonths * 0.5;
+      prodChoreographer = choreographerWeeklyRate * prodWeeks * 0.5;
       prodChoreographerPercent = 50;
 
       // Performance: 100% dancer + 0% choreographer
-      perfDancer = dancerMonthlyRate * perfMonths * 1.0;
+      perfDancer = dancerDailyRate * perfDays * 1.0;
       perfDancerPercent = 100;
     } else {
-      // Production: 100% choreographer monthly + 50% dancer
-      prodChoreographer = choreographerMonthlyRate * prodMonths * 1.0;
+      // Production: 100% choreographer weekly + 50% dancer
+      prodChoreographer = choreographerWeeklyRate * prodWeeks * 1.0;
       prodChoreographerPercent = 100;
-      prodDancer = dancerMonthlyRate * prodMonths * 0.5;
+      prodDancer = dancerWeeklyRate * prodWeeks * 0.5;
       prodDancerPercent = 50;
 
       // Performance: 0% choreographer + 100% dancer
-      perfDancer = dancerMonthlyRate * perfMonths * 1.0;
+      perfDancer = dancerDailyRate * perfDays * 1.0;
       perfDancerPercent = 100;
     }
 
@@ -163,8 +172,9 @@ export function DancerChoreographerCalculator() {
     const grandTotal = totalDancerSalary + totalChoreographerSalary;
 
     setSalary({
-      dancerMonthlyRate,
-      choreographerMonthlyRate,
+      dancerWeeklyRate,
+      dancerDailyRate,
+      choreographerWeeklyRate,
       choreographerMinuteRate,
       verkssats,
       productionPeriod: {
@@ -188,8 +198,8 @@ export function DancerChoreographerCalculator() {
     dancerSeniority,
     choreographerSeniority,
     productionLengthMinutes,
-    productionPeriodMonths,
-    performancePeriodMonths,
+    rehearsalWeeks,
+    performanceDays,
   ]);
 
   return (
@@ -303,40 +313,40 @@ export function DancerChoreographerCalculator() {
               </div>
 
               <div className='input-group'>
-                <label htmlFor='productionPeriodMonths' className='label'>
-                  Innstuderingsperiode (måneder)
+                <label htmlFor='rehearsalWeeks' className='label'>
+                  Innstuderingsperiode (uker)
                 </label>
                 <input
                   type='number'
-                  id='productionPeriodMonths'
+                  id='rehearsalWeeks'
                   className='input'
-                  value={productionPeriodMonths}
-                  onChange={(e) => setProductionPeriodMonths(e.target.value)}
-                  min='0.25'
-                  step='0.25'
-                  placeholder='F.eks.: 0.5 for halv måned, 0.25 for kvart'
+                  value={rehearsalWeeks}
+                  onChange={(e) => setRehearsalWeeks(e.target.value)}
+                  min='0.5'
+                  step='0.5'
+                  placeholder='F.eks.: 6 eller 6.5 uker'
                 />
                 <p className='result-explanation'>
-                  Perioden hvor koreografi utvikles og øves inn (betalt som danser og koreograf)
+                  Perioden hvor koreografi utvikles og øves inn (betalt som danser og koreograf). Hele eller halve uker.
                 </p>
               </div>
 
               <div className='input-group'>
-                <label htmlFor='performancePeriodMonths' className='label'>
-                  Forestillingsperiode (måneder)
+                <label htmlFor='performanceDays' className='label'>
+                  Forestillingsperiode (dager)
                 </label>
                 <input
                   type='number'
-                  id='performancePeriodMonths'
+                  id='performanceDays'
                   className='input'
-                  value={performancePeriodMonths}
-                  onChange={(e) => setPerformancePeriodMonths(e.target.value)}
-                  min='0.25'
-                  step='0.25'
-                  placeholder='F.eks.: 0.5 for halv måned, 0.25 for kvart'
+                  value={performanceDays}
+                  onChange={(e) => setPerformanceDays(e.target.value)}
+                  min='1'
+                  step='1'
+                  placeholder='Antall forestillingsdager'
                 />
                 <p className='result-explanation'>
-                  Perioden med forestillinger (kun betalt som danser)
+                  Antall arbeidsdager i forestillingsperioden (kun betalt som danser)
                 </p>
               </div>
             </div>
@@ -365,20 +375,20 @@ export function DancerChoreographerCalculator() {
 
               {/* Production Period Section */}
               <section className='result-section'>
-                <h3 className='result-subtitle'>Innstuderingsperiode ({productionPeriodMonths} mnd):</h3>
+                <h3 className='result-subtitle'>Innstuderingsperiode ({rehearsalWeeks} uker):</h3>
                 <p className='result-value'>{formatNumber(salary.productionPeriod.periodTotal)} NOK</p>
                 <p className='result-breakdown'>
-                  Danser ({salary.productionPeriod.dancerPercent}%): {formatNumber(salary.productionPeriod.dancerSalary)} NOK
-                  <br />Koreograf ({salary.productionPeriod.choreographerPercent}%): {formatNumber(salary.productionPeriod.choreographerSalary)} NOK
+                  Danser ({salary.productionPeriod.dancerPercent}%): {formatNumber(salary.dancerWeeklyRate)} NOK/uke × {rehearsalWeeks} uker = {formatNumber(salary.productionPeriod.dancerSalary)} NOK
+                  <br />Koreograf ({salary.productionPeriod.choreographerPercent}%): {formatNumber(salary.choreographerWeeklyRate)} NOK/uke × {rehearsalWeeks} uker = {formatNumber(salary.productionPeriod.choreographerSalary)} NOK
                 </p>
               </section>
 
               {/* Performance Period Section */}
               <section className='result-section'>
-                <h3 className='result-subtitle'>Forestillingsperiode ({performancePeriodMonths} mnd):</h3>
+                <h3 className='result-subtitle'>Forestillingsperiode ({performanceDays} dager):</h3>
                 <p className='result-value'>{formatNumber(salary.performancePeriod.periodTotal)} NOK</p>
                 <p className='result-breakdown'>
-                  Danser ({salary.performancePeriod.dancerPercent}%): {formatNumber(salary.performancePeriod.dancerSalary)} NOK
+                  Danser ({salary.performancePeriod.dancerPercent}%): {formatNumber(salary.dancerDailyRate)} NOK/dag × {performanceDays} dager = {formatNumber(salary.performancePeriod.dancerSalary)} NOK
                   <br />Koreograf: Ikke aktiv i denne perioden
                 </p>
               </section>

@@ -5,6 +5,7 @@ import { choreographyProjectSalaryData } from '@/lib/choreographyProjectSalary';
 import { choreographyTheaterMusicalSalaryData } from '@/lib/choreographyTheaterMusicalSalary';
 import { calculateSelfEmployedRates, calculateSelfEmployedRatesFromHourly } from '@/lib/selfEmployedRates';
 import { formatNumber, parseNorwegianNumber } from '@/lib/formatting';
+import { WEEKS_PER_YEAR } from '@/lib/constants';
 import { SelfEmployedPopover } from './SelfEmployedPopover';
 
 const decimalRateFormatter = new Intl.NumberFormat('no-NO', {
@@ -16,11 +17,11 @@ export function ChoreographerCalculator() {
   const [seniority, setSeniority] = useState('');
   const [workType, setWorkType] = useState<'project' | 'theater' | ''>('');
   const [productionLength, setProductionLength] = useState('');
-  const [rehearsalMonths, setRehearsalMonths] = useState('');
+  const [rehearsalWeeks, setRehearsalWeeks] = useState('');
   const [rehearsalDays, setRehearsalDays] = useState('');
   const [salary, setSalary] = useState<{
     minuteRate?: string;
-    monthlyRate?: string;
+    weeklyRate?: string;
     annualSalary?: string;
     productionSalary?: string;
     rehearsalSalary?: string;
@@ -35,7 +36,7 @@ export function ChoreographerCalculator() {
     setSeniority('');
     setWorkType('');
     setProductionLength('');
-    setRehearsalMonths('');
+    setRehearsalWeeks('');
     setRehearsalDays('');
     setSalary(null);
   };
@@ -74,20 +75,28 @@ export function ChoreographerCalculator() {
         const selectedData = choreographyProjectSalaryData.find(
           (item) => item.Ansiennitet === Number(seniority)
         );
-        if (selectedData && productionLength && rehearsalMonths) {
+        const weeks = Number(rehearsalWeeks);
+        if (
+          selectedData &&
+          productionLength &&
+          rehearsalWeeks &&
+          weeks > 0 &&
+          Number.isInteger(weeks * 2)
+        ) {
           const minuteRate = parseNorwegianNumber(
             selectedData['Minuttsats koreografi']
           );
           const monthlyRate = parseNorwegianNumber(
             selectedData['Innstudering månedssats']
           );
+          const weeklyRate = (monthlyRate * 12) / WEEKS_PER_YEAR;
           const productionSalary = minuteRate * Number(productionLength);
-          const rehearsalSalary = monthlyRate * Number(rehearsalMonths);
+          const rehearsalSalary = weeklyRate * weeks;
           const totalSalary = productionSalary + rehearsalSalary;
 
           setSalary({
             minuteRate: selectedData['Minuttsats koreografi'],
-            monthlyRate: selectedData['Innstudering månedssats'],
+            weeklyRate: formatNumber(weeklyRate),
             productionSalary: formatNumber(productionSalary),
             rehearsalSalary: formatNumber(rehearsalSalary),
             totalSalary: formatNumber(totalSalary),
@@ -125,7 +134,7 @@ export function ChoreographerCalculator() {
     } else {
       setSalary(null);
     }
-  }, [seniority, workType, productionLength, rehearsalMonths, rehearsalDays]);
+  }, [seniority, workType, productionLength, rehearsalWeeks, rehearsalDays]);
 
   return (
     <form className='form calculator-content'>
@@ -170,7 +179,7 @@ export function ChoreographerCalculator() {
               onChange={(e) => {
                 setWorkType(e.target.value as 'project' | 'theater');
                 setProductionLength('');
-                setRehearsalMonths('');
+                setRehearsalWeeks('');
                 setRehearsalDays('');
               }}
             >
@@ -228,23 +237,27 @@ export function ChoreographerCalculator() {
                 />
               </div>
               <div className='input-group'>
-                <label htmlFor='rehearsalMonths' className='label'>
-                  Innstuderingsmåneder
+                <label htmlFor='rehearsalWeeks' className='label'>
+                  Innstudering (uker)
                 </label>
                 <input
                   type='number'
-                  id='rehearsalMonths'
+                  id='rehearsalWeeks'
                   className='input'
-                  value={rehearsalMonths}
+                  value={rehearsalWeeks}
                   onChange={(e) => {
                     const value = e.target.value;
-                    if (value === '' || /^[0-9\b]+$/.test(value)) {
-                      setRehearsalMonths(value);
+                    if (value === '' || /^\d*\.?\d*$/.test(value)) {
+                      setRehearsalWeeks(value);
                     }
                   }}
-                  min='1'
-                  placeholder='Antall måneder'
+                  min='0.5'
+                  step='0.5'
+                  placeholder='Antall uker, f.eks. 6 eller 6.5'
                 />
+                <p className='input-helper-text'>
+                  Hele eller halve uker.
+                </p>
               </div>
             </>
           )}
@@ -278,7 +291,7 @@ export function ChoreographerCalculator() {
                           {salary.rehearsalSalary} NOK
                         </p>
                         <p className='result-breakdown'>
-                          {salary.monthlyRate} NOK/mnd × {rehearsalMonths} mnd
+                          {salary.weeklyRate} NOK/uke × {rehearsalWeeks} uker
                         </p>
                       </section>
                       <section className='result-section'>
@@ -300,7 +313,7 @@ export function ChoreographerCalculator() {
                   ) : (
                     <p className='result-explanation'>
                       Vennligst fyll ut produksjonslengde og
-                      innstuderingsmåneder for å se beregnet lønn.
+                      innstuderingsuker for å se beregnet lønn.
                     </p>
                   )}
                 </>
