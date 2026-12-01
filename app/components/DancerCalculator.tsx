@@ -2,30 +2,32 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { dancersSalaryData } from '@/lib/dancersSalary';
-import { calculateSelfEmployedRates } from '@/lib/selfEmployedRates';
+import { calculateSelfEmployedRates, calculateSelfEmployedRatesFromHourly } from '@/lib/selfEmployedRates';
 import { formatNumber, parseNorwegianNumber } from '@/lib/formatting';
+import { DANCER_WORKING_DAYS_PER_YEAR } from '@/lib/constants';
 import { SelfEmployedPopover } from './SelfEmployedPopover';
 
 export function DancerCalculator() {
   const [seniority, setSeniority] = useState('');
   const [employmentType, setEmploymentType] = useState('');
-  const [projectMonths, setProjectMonths] = useState('');
+  const [workDays, setWorkDays] = useState('');
   const [salary, setSalary] = useState<{
     annualSalary: string;
-    monthlyRate?: string;
-    projectSalary?: string;
+    dailyRate?: number;
+    projectSalary?: number;
   } | null>(null);
 
   const resetForm = () => {
     setSeniority('');
     setEmploymentType('');
-    setProjectMonths('');
+    setWorkDays('');
     setSalary(null);
   };
 
   // Calculate self-employed rates using shared utility
   const selfEmployedRates = useMemo(() => {
     if (!salary) return null;
+    if (salary.dailyRate) return calculateSelfEmployedRatesFromHourly(salary.dailyRate);
     const annualSalary = parseNorwegianNumber(salary.annualSalary);
     return calculateSelfEmployedRates(annualSalary);
   }, [salary]);
@@ -36,19 +38,19 @@ export function DancerCalculator() {
         (item) => item.Ansiennitet === seniority
       );
       if (selectedData) {
-        if (employmentType === 'permanent') {
+        if (employmentType === 'annual') {
           setSalary({
             annualSalary: selectedData['Årslønn fast ansettelse'],
           });
-        } else if (employmentType === 'project' && projectMonths) {
+        } else if (employmentType === 'daily' && Number(workDays) > 0) {
+          // Dagsats = årslønn (prosjekt) / 229 dager i et årsverk
           const annualSalary = parseNorwegianNumber(selectedData['Årslønn prosjekt']);
-          const monthlyRate = annualSalary / 12;
-          const projectSalary = monthlyRate * Number(projectMonths);
+          const dailyRate = Math.round(annualSalary / DANCER_WORKING_DAYS_PER_YEAR);
 
           setSalary({
             annualSalary: selectedData['Årslønn prosjekt'],
-            monthlyRate: Math.round(monthlyRate).toString(),
-            projectSalary: Math.round(projectSalary).toString(),
+            dailyRate,
+            projectSalary: dailyRate * Number(workDays),
           });
         } else {
           setSalary(null);
@@ -57,7 +59,7 @@ export function DancerCalculator() {
     } else {
       setSalary(null);
     }
-  }, [seniority, employmentType, projectMonths]);
+  }, [seniority, employmentType, workDays]);
 
   useEffect(() => {
     calculateSalary();
@@ -69,6 +71,46 @@ export function DancerCalculator() {
         Du kan bruke tastaturet for å navigere i kalkulatoren. Bruk tab-tasten
         for å flytte mellom felt, og enter-tasten for å velge alternativer.
       </p>
+      <div className='calculator-info'>
+        <p>
+          Dette er en kalkulator for deg som skal arbeide i prosjekt eller
+          finne ut hva du/andre samarbeidspartnere skal ha betalt. Har du fått
+          stilling ved et institusjonsteater, ta utgangspunkt i lønnstabellen
+          her og forhold deg til årslønn.
+        </p>
+        <details>
+          <summary>Se lønnstabell for dansere</summary>
+          <div className='salary-table-wrapper'>
+            <table className='salary-table'>
+              <thead>
+                <tr>
+                  <th scope='col'>Ansiennitet</th>
+                  <th scope='col'>Årslønn fast ansettelse</th>
+                  <th scope='col'>Årslønn prosjekt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dancersSalaryData.map((item) => (
+                  <tr key={item.Ansiennitet}>
+                    <th scope='row'>{item.Ansiennitet}</th>
+                    <td>{item['Årslønn fast ansettelse']}</td>
+                    <td>{item['Årslønn prosjekt']}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p>
+          <a
+            href='https://norskedansekunstnere.no/lonn-og-arbeidsliv/teateroverkomsten-for-dansere'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            Les hele avtalen for dansere ved institusjonsteatrene
+          </a>
+        </p>
+      </div>
       <div className='card'>
         <div className='card-header'>
           <h2 className='card-title'>Danser lønnsberegning</h2>
@@ -95,7 +137,7 @@ export function DancerCalculator() {
 
           <div className='input-group'>
             <label htmlFor='employmentType' className='label'>
-              Ansettelsestype
+              Arbeidstid (lønn og honorar)
             </label>
             <select
               id='employmentType'
@@ -103,33 +145,33 @@ export function DancerCalculator() {
               value={employmentType}
               onChange={(e) => {
                 setEmploymentType(e.target.value);
-                setProjectMonths('');
+                setWorkDays('');
               }}
             >
-              <option value=''>Velg ansettelsestype</option>
-              <option value='permanent'>Fast ansettelse</option>
-              <option value='project'>Midlertidig ansettelse</option>
+              <option value=''>Velg arbeidstid</option>
+              <option value='annual'>Årslønn</option>
+              <option value='daily'>Dagsats</option>
             </select>
           </div>
 
-          {employmentType === 'project' && (
+          {employmentType === 'daily' && (
             <div className='input-group'>
-              <label htmlFor='projectMonths' className='label'>
-                Antall måneder for engasjementet
+              <label htmlFor='workDays' className='label'>
+                Antall arbeidsdager
               </label>
               <input
                 type='number'
-                id='projectMonths'
+                id='workDays'
                 className='input'
-                value={projectMonths}
+                value={workDays}
                 onChange={(e) => {
                   const value = e.target.value;
                   if (value === '' || /^[0-9\b]+$/.test(value)) {
-                    setProjectMonths(value);
+                    setWorkDays(value);
                   }
                 }}
                 min='1'
-                placeholder='Antall måneder'
+                placeholder='Antall dager'
               />
             </div>
           )}
@@ -148,33 +190,31 @@ export function DancerCalculator() {
             >
               {salary ? (
                 <div>
-                  {employmentType === 'permanent' ? (
+                  {employmentType === 'annual' ? (
                     <section className='result-section'>
-                      <h3 className='result-subtitle'>
-                        Årslønn (fast ansettelse):
-                      </h3>
+                      <h3 className='result-subtitle'>Årslønn:</h3>
                       <p className='total-salary-value'>
                         {formatNumber(parseNorwegianNumber(salary.annualSalary))} NOK
                       </p>
                     </section>
-                  ) : employmentType === 'project' && salary.projectSalary ? (
+                  ) : employmentType === 'daily' && salary.dailyRate && salary.projectSalary ? (
                     <>
                       <section className='result-section'>
-                        <h3 className='result-subtitle'>Månedssats:</h3>
+                        <h3 className='result-subtitle'>Dagsats:</h3>
                         <p className='result-value'>
-                          {formatNumber(Number(salary.monthlyRate))} NOK
+                          {formatNumber(salary.dailyRate)} NOK
                         </p>
                         <p className='result-breakdown'>
-                          Årslønn {formatNumber(parseNorwegianNumber(salary.annualSalary))} NOK / 12 mnd
+                          Årslønn {formatNumber(parseNorwegianNumber(salary.annualSalary))} NOK / {DANCER_WORKING_DAYS_PER_YEAR} dager
                         </p>
                       </section>
                       <section className='result-section'>
-                        <h3 className='result-subtitle'>Lønn for engasjementet:</h3>
+                        <h3 className='result-subtitle'>Totalt for engasjementet:</h3>
                         <p className='total-salary-value'>
-                          {formatNumber(Number(salary.projectSalary))} NOK
+                          {formatNumber(salary.projectSalary)} NOK
                         </p>
                         <p className='result-breakdown'>
-                          {formatNumber(Number(salary.monthlyRate))} NOK × {projectMonths} mnd
+                          {formatNumber(salary.dailyRate)} NOK × {workDays} dager
                         </p>
                       </section>
                     </>
@@ -184,16 +224,11 @@ export function DancerCalculator() {
                     </p>
                   )}
 
-                  {/* Self-employed popover button */}
-                  <div className='popover-trigger-container'>
-                    <button
-                      type='button'
-                      className='btn btn-secondary'
-                      popoverTarget='selvstendig-info-dancer'
-                    >
-                      Selvstendig næringsdrivende?
-                    </button>
-                  </div>
+                  <SelfEmployedPopover
+                    id='selvstendig-info-dancer'
+                    rates={selfEmployedRates}
+                    rateLabel={salary.dailyRate ? 'Dagsats' : undefined}
+                  />
                 </div>
               ) : (
                 <p className='result-explanation'>
@@ -215,7 +250,6 @@ export function DancerCalculator() {
         </button>
       </div>
 
-      <SelfEmployedPopover id='selvstendig-info-dancer' rates={selfEmployedRates} />
     </form>
   );
 }

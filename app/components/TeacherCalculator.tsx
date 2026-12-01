@@ -263,16 +263,7 @@ export function TeacherCalculator() {
                 </p>
               </section>
 
-              {/* Self-employed popover button */}
-              <div className='popover-trigger-container'>
-                <button
-                  type='button'
-                  className='btn btn-secondary'
-                  popoverTarget='selvstendig-info-teacher'
-                >
-                  Selvstendig næringsdrivende?
-                </button>
-              </div>
+              <SelfEmployedPopover id='selvstendig-info-teacher' rates={selfEmployedRates} />
             </div>
           ) : (
             <p className='result-explanation'>
@@ -291,8 +282,6 @@ export function TeacherCalculator() {
           Nullstill kalkulator
         </button>
       </div>
-
-      <SelfEmployedPopover id='selvstendig-info-teacher' rates={selfEmployedRates} />
     </form>
   );
 }

@@ -21,3 +21,6 @@ export const WORKING_DAYS_PER_YEAR = 260;
  * - 5.0% - Administrative costs
  */
 export const SELF_EMPLOYMENT_MARKUP = 0.368;
+
+/** Working days in one årsverk for dancers (NoDa lønnstabell dansere) */
+export const DANCER_WORKING_DAYS_PER_YEAR = 229;

@@ -7,34 +7,34 @@ export const choreographyTheaterMusicalSalaryData: ChoreographyTheaterMusicalSal
   [
     {
       Ansiennitet: 0,
-      Lønn: '238 118',
+      Lønn: '248 595',
     },
     {
       Ansiennitet: 2,
-      Lønn: '245 373',
+      Lønn: '256 169',
     },
     {
       Ansiennitet: 4,
-      Lønn: '251 677',
+      Lønn: '262 751',
     },
     {
       Ansiennitet: 6,
-      Lønn: '257 166',
+      Lønn: '268 481',
     },
     {
       Ansiennitet: 8,
-      Lønn: '263 915',
+      Lønn: '275 527',
     },
     {
       Ansiennitet: 10,
-      Lønn: '271 258',
+      Lønn: '283 193',
     },
     {
       Ansiennitet: 12,
-      Lønn: '282 901',
+      Lønn: '295 349',
     },
     {
       Ansiennitet: 14,
-      Lønn: '305 601',
+      Lønn: '319 047',
     },
   ];

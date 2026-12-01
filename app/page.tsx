@@ -67,9 +67,12 @@ export default function Home() {
       <header className='header'>
         <div className='title-container'>
           <h1 className='title'>
-            NoDas lønnskalkulator
+            NoDas kalkulator for lønn og honorar
           </h1>
-          <p className='description'>Velg relevant kalkulator og finn din lønn basert på gjeldende avtaler.</p>
+          <p className='description'>
+            Velg relevant kalkulator for å finne hva du skal ha betalt basert på
+            gjeldende avtaler.
+          </p>
         </div>
         <div className='nav-container'>
           <button
@@ -122,7 +125,7 @@ export default function Home() {
       <section
         id='calculator-section'
         className='calculator-section'
-        aria-label='Lønnskalkulator'
+        aria-label='Kalkulator for lønn og honorar'
       >
         {activeCalculator === 'dancer' && <DancerCalculator />}
         {activeCalculator === 'choreographer' && <ChoreographerCalculator />}

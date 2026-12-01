@@ -235,3 +235,72 @@
   }
 
 }
+
+/* ==========================================================================
+   Calculator Info (help text above calculators)
+   ========================================================================== */
+@layer blocks {
+  .calculator-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-3);
+    margin-bottom: var(--size-6);
+    padding: var(--size-4) var(--size-5);
+    border: 1px solid var(--color-border-muted);
+    border-radius: var(--radius);
+    background: var(--color-surface-elevated);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .calculator-info p,
+  .calculator-info ul {
+    margin: 0;
+  }
+
+  .calculator-info ul {
+    list-style-type: disc;
+    padding-left: var(--size-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-2);
+  }
+
+  .calculator-info a {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+
+  .calculator-info summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .salary-table-wrapper {
+    overflow-x: auto;
+    margin-top: var(--size-3);
+  }
+
+  .salary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .salary-table th,
+  .salary-table td {
+    padding: var(--size-2) var(--size-3);
+    border-bottom: 1px solid var(--color-border-muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .salary-table th:first-child,
+  .salary-table td:first-child {
+    text-align: left;
+  }
+
+  .salary-table th {
+    font-weight: 600;
+  }
+}

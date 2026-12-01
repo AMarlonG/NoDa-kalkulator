@@ -7,42 +7,42 @@ export interface ChoreographyProjectSalary {
 export const choreographyProjectSalaryData: ChoreographyProjectSalary[] = [
   {
     Ansiennitet: 0,
-    'Minuttsats koreografi': '2 983',
-    'Innstudering månedssats': '42 292',
+    'Minuttsats koreografi': '3 114',
+    'Innstudering månedssats': '46 449',
   },
   {
     Ansiennitet: 2,
-    'Minuttsats koreografi': '3 074',
-    'Innstudering månedssats': '43 581',
+    'Minuttsats koreografi': '3 209',
+    'Innstudering månedssats': '47 864',
   },
   {
     Ansiennitet: 4,
-    'Minuttsats koreografi': '3 153',
-    'Innstudering månedssats': '44 700',
+    'Minuttsats koreografi': '3 292',
+    'Innstudering månedssats': '49 094',
   },
   {
     Ansiennitet: 6,
-    'Minuttsats koreografi': '3 221',
-    'Innstudering månedssats': '45 675',
+    'Minuttsats koreografi': '3 363',
+    'Innstudering månedssats': '50 164',
   },
   {
     Ansiennitet: 8,
-    'Minuttsats koreografi': '3 306',
-    'Innstudering månedssats': '46 874',
+    'Minuttsats koreografi': '3 451',
+    'Innstudering månedssats': '51 482',
   },
   {
     Ansiennitet: 10,
-    'Minuttsats koreografi': '3 398',
-    'Innstudering månedssats': '48 178',
+    'Minuttsats koreografi': '3 548',
+    'Innstudering månedssats': '52 914',
   },
   {
     Ansiennitet: 12,
-    'Minuttsats koreografi': '3 544',
-    'Innstudering månedssats': '50 246',
+    'Minuttsats koreografi': '3 700',
+    'Innstudering månedssats': '55 184',
   },
   {
     Ansiennitet: 14,
-    'Minuttsats koreografi': '3 828',
-    'Innstudering månedssats': '54 278',
+    'Minuttsats koreografi': '3 996',
+    'Innstudering månedssats': '59 612',
   },
 ];

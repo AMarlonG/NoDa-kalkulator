@@ -6,8 +6,9 @@ import type React from 'react';
 import { Analytics } from '@vercel/analytics/next';
 
 export const metadata = {
-  title: 'NoDas lønnskalkulator',
-  description: 'Velg relevant kalkulator og finn din lønn basert på gjeldende avtaler.',
+  title: 'NoDas kalkulator for lønn og honorar',
+  description:
+    'Velg relevant kalkulator for å finne hva du skal ha betalt basert på gjeldende avtaler.',
 };
 
 export default function RootLayout({

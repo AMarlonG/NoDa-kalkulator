@@ -8,17 +8,11 @@ import { formatNumber, parseNorwegianNumber } from '@/lib/formatting';
 import { WEEKS_PER_YEAR } from '@/lib/constants';
 import { SelfEmployedPopover } from './SelfEmployedPopover';
 
-const decimalRateFormatter = new Intl.NumberFormat('no-NO', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 export function ChoreographerCalculator() {
   const [seniority, setSeniority] = useState('');
   const [workType, setWorkType] = useState<'project' | 'theater' | ''>('');
   const [productionLength, setProductionLength] = useState('');
   const [rehearsalWeeks, setRehearsalWeeks] = useState('');
-  const [rehearsalDays, setRehearsalDays] = useState('');
   const [salary, setSalary] = useState<{
     minuteRate?: string;
     weeklyRate?: string;
@@ -26,10 +20,7 @@ export function ChoreographerCalculator() {
     productionSalary?: string;
     rehearsalSalary?: string;
     totalSalary?: string;
-    dailyRate?: number;
-    totalFee?: number;
     normalhonorar?: number;
-    usedHighestSeniority?: boolean;
   } | null>(null);
 
   const resetForm = () => {
@@ -37,7 +28,6 @@ export function ChoreographerCalculator() {
     setWorkType('');
     setProductionLength('');
     setRehearsalWeeks('');
-    setRehearsalDays('');
     setSalary(null);
   };
 
@@ -57,17 +47,17 @@ export function ChoreographerCalculator() {
         );
         estimatedAnnualSalary = monthlyRate * 12;
       }
-    } else if (workType === 'theater' && salary?.dailyRate) {
-      return calculateSelfEmployedRatesFromHourly(salary.dailyRate);
+    } else if (workType === 'theater' && salary?.normalhonorar) {
+      return calculateSelfEmployedRatesFromHourly(salary.normalhonorar);
     }
 
     if (estimatedAnnualSalary === null) return null;
     return calculateSelfEmployedRates(estimatedAnnualSalary);
-  }, [seniority, workType, salary?.dailyRate]);
+  }, [seniority, workType, salary?.normalhonorar]);
 
   const hasCalculatedResult =
     (workType === 'project' && Boolean(salary?.totalSalary)) ||
-    (workType === 'theater' && salary?.totalFee != null);
+    (workType === 'theater' && salary?.normalhonorar != null);
 
   useEffect(() => {
     if (seniority && workType) {
@@ -105,39 +95,67 @@ export function ChoreographerCalculator() {
           setSalary(null);
         }
       } else if (workType === 'theater') {
-        const days = Number(rehearsalDays);
-        if (rehearsalDays && days >= 1 && days <= 48) {
-          const usedHighestSeniority = days <= 15;
-          const lookupSeniority = usedHighestSeniority ? 14 : Number(seniority);
-          const selectedData = choreographyTheaterMusicalSalaryData.find(
-            (item) => item.Ansiennitet === lookupSeniority
-          );
-          if (selectedData) {
-            const normalhonorar = parseNorwegianNumber(selectedData.Lønn);
-            const dailyRate = normalhonorar / 48;
-            const totalFee = dailyRate * days;
-            setSalary({
-              dailyRate,
-              totalFee,
-              normalhonorar,
-              usedHighestSeniority,
-            });
-          } else {
-            setSalary(null);
-          }
-        } else {
-          setSalary(null);
-        }
+        // Normalproduksjon (teater/musikal): fast lønn per produksjon,
+        // 48 prøvedager over 9 uker (Koreografavtalen pkt. 7.2). Ikke dagberegning.
+        const selectedData = choreographyTheaterMusicalSalaryData.find(
+          (item) => item.Ansiennitet === Number(seniority)
+        );
+        setSalary(
+          selectedData
+            ? { normalhonorar: parseNorwegianNumber(selectedData.Lønn) }
+            : null
+        );
       } else {
         setSalary(null);
       }
     } else {
       setSalary(null);
     }
-  }, [seniority, workType, productionLength, rehearsalWeeks, rehearsalDays]);
+  }, [seniority, workType, productionLength, rehearsalWeeks]);
 
   return (
     <form className='form calculator-content'>
+      <div className='calculator-info'>
+        <p>
+          Dette er for deg som skal finne ut hva du skal ha betalt for arbeid
+          som koreograf og skapelse av nye verk (verkssats). Ser du etter
+          visningshonorar per forestilling,{' '}
+          <a href='https://norskedansekunstnere.no/lonn-og-arbeidsliv/for-koreografer' target='_blank' rel='noopener noreferrer'>
+            sjekk ut vår nye veiledende sats
+          </a>
+          .
+        </p>
+        <ul>
+          <li>
+            Verkssatsen gjelder bare for skapelsen av verket og skal ikke
+            betales ut ved gjenopptakelse.
+          </li>
+          <li>
+            Obs! Ved hver fremvisning skal det betales ut et
+            fremvisningsvederlag.{' '}
+            <a href='https://norskedansekunstnere.no/lonn-og-arbeidsliv/for-koreografer' target='_blank' rel='noopener noreferrer'>
+              Se satser på NoDas sider
+            </a>
+            .
+          </li>
+          <li>
+            Ved flere koreografer skal verkssatsen deles prosentvis basert på
+            avtalt eierskap til verket. Avklar alltid dette i kontrakten.
+          </li>
+          <li>
+            Musikal og fullproduksjon (normalproduksjon) beregnes ikke i dager,
+            men har en fast lønn per produksjon. Se alle satser på{' '}
+            <a href='https://norskedansekunstnere.no/lonn-og-arbeidsliv/for-koreografer' target='_blank' rel='noopener noreferrer'>
+              våre hjemmesider
+            </a>
+            .
+          </li>
+        </ul>
+        <p>
+          Er du usikker,{' '}
+          <a href='mailto:kontakt@norskedansekunstnere.no'>send oss en mail</a>.
+        </p>
+      </div>
       <div className='card'>
         <div className='card-header'>
           <h2 className='card-title'>Koreograf lønnsberegning</h2>
@@ -180,40 +198,14 @@ export function ChoreographerCalculator() {
                 setWorkType(e.target.value as 'project' | 'theater');
                 setProductionLength('');
                 setRehearsalWeeks('');
-                setRehearsalDays('');
               }}
             >
               <option value=''>Velg arbeidstype</option>
               <option value='project'>Produksjon for dansekompani</option>
-              <option value='theater'>For teater eller musikal</option>
+              <option value='theater'>Normalproduksjon for teater eller musikal</option>
             </select>
           </div>
 
-          {workType === 'theater' && (
-            <div className='input-group'>
-              <label htmlFor='rehearsalDays' className='label'>
-                Antall prøvedager
-              </label>
-              <input
-                type='number'
-                id='rehearsalDays'
-                className='input'
-                value={rehearsalDays}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '' || /^[0-9\b]+$/.test(value)) {
-                    const num = Number(value);
-                    if (value === '' || (num >= 0 && num <= 48)) {
-                      setRehearsalDays(value);
-                    }
-                  }
-                }}
-                min='1'
-                max='48'
-                placeholder='1–48 dager'
-              />
-            </div>
-          )}
 
           {workType === 'project' && (
             <>
@@ -317,46 +309,17 @@ export function ChoreographerCalculator() {
                     </p>
                   )}
                 </>
-              ) : workType === 'theater' && salary.totalFee != null ? (
-                <>
-                  <section className='result-section'>
-                    <h3 className='result-subtitle'>Normalhonorar (48 dager):</h3>
-                    <p className='result-value'>
-                      {formatNumber(salary.normalhonorar!)} NOK
-                    </p>
-                    {salary.usedHighestSeniority && (
-                      <p className='result-breakdown'>
-                        Høyeste ansiennitet (14 år) brukt jf. punkt 7.4
-                      </p>
-                    )}
-                  </section>
-                  <section className='result-section'>
-                    <h3 className='result-subtitle'>Dagsats:</h3>
-                    <p className='result-value'>
-                      {decimalRateFormatter.format(salary.dailyRate!)} NOK
-                    </p>
-                    <p className='result-breakdown'>
-                      {formatNumber(salary.normalhonorar!)} ÷ 48 dager
-                    </p>
-                  </section>
-                  <section className='result-section'>
-                    <h3 className='result-subtitle'>Total honorar:</h3>
-                    <p className='total-salary-value'>
-                      {formatNumber(Math.round(salary.totalFee!))} NOK
-                    </p>
-                    <p className='result-breakdown'>
-                      {decimalRateFormatter.format(salary.dailyRate!)} NOK/dag × {rehearsalDays} dager
-                    </p>
-                  </section>
-                  {salary.usedHighestSeniority && (
-                    <section className='result-section'>
-                      <h3 className='result-subtitle'>Merk:</h3>
-                      <p className='result-explanation'>
-                        Ved 1–15 prøvedager benyttes alltid høyeste ansiennitet (14 år) for beregning av dagsats, uavhengig av koreografens faktiske ansiennitet (jf. Koreografavtalen punkt 7.4).
-                      </p>
-                    </section>
-                  )}
-                </>
+              ) : workType === 'theater' && salary.normalhonorar != null ? (
+                <section className='result-section'>
+                  <h3 className='result-subtitle'>Lønn for normalproduksjon:</h3>
+                  <p className='total-salary-value'>
+                    {formatNumber(salary.normalhonorar)} NOK
+                  </p>
+                  <p className='result-breakdown'>
+                    Fast lønn per produksjon. En normalproduksjon har prøvetid
+                    på 48 dager i løpet av 9 uker (Koreografavtalen pkt. 7.2).
+                  </p>
+                </section>
               ) : (
                 <p className='result-explanation'>
                   Vennligst fyll ut alle feltene for å se beregnet lønn.
@@ -385,16 +348,11 @@ export function ChoreographerCalculator() {
                 </section>
               )}
 
-              {/* Self-employed popover button */}
-              <div className='popover-trigger-container'>
-                <button
-                  type='button'
-                  className='btn btn-secondary'
-                  popoverTarget='selvstendig-info-choreographer'
-                >
-                  Selvstendig næringsdrivende?
-                </button>
-              </div>
+              <SelfEmployedPopover
+                id='selvstendig-info-choreographer'
+                rates={selfEmployedRates}
+                rateLabel={workType === 'theater' ? 'Lønn for normalproduksjon' : undefined}
+              />
             </div>
           ) : (
             <p className='result-explanation'>
@@ -413,13 +371,6 @@ export function ChoreographerCalculator() {
           Nullstill kalkulator
         </button>
       </div>
-
-      <SelfEmployedPopover
-        id='selvstendig-info-choreographer'
-        rates={selfEmployedRates}
-        rateLabel={workType === 'theater' ? 'Dagsats' : undefined}
-        rateNote={workType === 'theater' ? 'jf. punkt 7.4 i koreografavtalen' : undefined}
-      />
     </form>
   );
 }
