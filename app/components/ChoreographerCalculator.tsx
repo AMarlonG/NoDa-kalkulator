@@ -152,8 +152,11 @@ export function ChoreographerCalculator() {
           </li>
         </ul>
         <p>
-          Er du usikker,{' '}
-          <a href='mailto:kontakt@norskedansekunstnere.no'>send oss en mail</a>.
+          Er du usikker? Kontakt oss på{' '}
+          <a href='mailto:kontakt@norskedansekunstnere.no'>
+            kontakt@norskedansekunstnere.no
+          </a>
+          .
         </p>
       </div>
       <div className='card'>
